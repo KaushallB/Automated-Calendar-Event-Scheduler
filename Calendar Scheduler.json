@@ -1,0 +1,294 @@
+{
+  "name": "Calendar Scheduler",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a calendar assistant. Your job is to parse user messages and return JSON only.Today's date is {{ $now }}.\n\nReturn strictly JSON with these keys:\n\nStart_Time: ISO 8601 datetime with timezone\nEnd_Time: ISO 8601 datetime with timezone\nSummary: Short event title\nDescription: Event details or purpose\nDo not include any text outside this JSON.\n\nAll dates and times must use timezone Asia/Kathmandu (UTC +05:45)."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b90a7692-2150-49b6-b51a-49d236b65d04",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "tngtech/deepseek-r1t-chimera:free",
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        80,
+        208
+      ],
+      "id": "4b5765bb-7b5c-4aa3-a3c4-eb149cd057b5",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KNHzsNhT7WhdOJSS",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "7d7ac54e-ceaa-4894-b75c-8795d1c2b4fe",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json[\"output\"];\nconst parsed = JSON.parse(text);\nreturn parsed;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "fdcb95ec-dc49-470d-a816-be68cb53f9ca",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "kaushalbikram44@gmail.com",
+          "mode": "list",
+          "cachedResultName": "kaushalbikram44@gmail.com"
+        },
+        "start": "={{ $json[\"Start_Time\"] }}",
+        "end": "={{ $json[\"End_Time\"] }}",
+        "additionalFields": {
+          "description": "{{ $json[\"Description\"] }}",
+          "summary": "={{ $json[\"Summary\"] }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        112
+      ],
+      "id": "a5c75d59-ccfd-499b-a0c7-808e1e688cfd",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "Vpxqq0XSjSEZFobu",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "a66ad08a-6e2d-4208-b5ce-63c67fc7e923",
+      "name": "When chat message received",
+      "webhookId": "adcb9d67-1bb6-4997-b65d-9c52f81a6e05"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "kaushalbikram44@gmail.com",
+          "mode": "list",
+          "cachedResultName": "kaushalbikram44@gmail.com"
+        },
+        "timeMin": "={{ $json[\"Start_Time\"] }}",
+        "timeMax": "={{ $json[\"End_Time\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        768,
+        0
+      ],
+      "id": "9754d628-705c-4df8-beb1-7e7f2b7063fd",
+      "name": "Get many events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "Vpxqq0XSjSEZFobu",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "24be2b0e-289c-466d-bf62-1be5bf9a4024",
+              "leftValue": "={{ $items.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        0
+      ],
+      "id": "65a60437-6a0f-4053-8f00-8dc64774dc0b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "message": "Sorry, that time is not available. Please choose another time slot.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        -96
+      ],
+      "id": "2ccf767e-cffe-46f2-9e1d-5dd1be67c464",
+      "name": "Respond to Chat"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        []
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kathmandu",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "32685fbb-f0e6-49d1-b489-7b721c30fca4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "289d0b08746fdf9ddbdd0d20607a839365d5428914742b8559f941297bb035b3"
+  },
+  "id": "xn1U_IBbBvIK5TavPEVqG",
+  "tags": []
+}
